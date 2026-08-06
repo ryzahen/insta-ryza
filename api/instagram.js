@@ -1,4 +1,4 @@
-const axios = require('axios');
+import axios from 'axios';
 
 const PATH_REGEX = /instagram\.com\/(p|reel|reels)\/([a-zA-Z0-9_-]+)/;
 
@@ -149,23 +149,37 @@ function extractMetaData(html) {
 }
 
 function buildFallbackResult(data) {
+    const images = data.media.thumbnails.length > 0
+        ? data.media.thumbnails.map(t => ({ 
+            url: t.url, 
+            resolution: getResolution(t.url),
+            imageId: Buffer.from(t.url).toString('base64')
+          }))
+        : data.media.thumbnail
+            ? [{ 
+                url: data.media.thumbnail, 
+                resolution: '',
+                imageId: Buffer.from(data.media.thumbnail).toString('base64')
+              }]
+            : [];
+
     return {
         status: true,
         result: {
             metadata: data.metadata,
             author: data.author,
             media: {
-                total_slides: 1,
+                total_slides: images.length,
                 slides: [{
                     slide_id: data.metadata.code,
                     index: 1,
-                    images: data.media.thumbnails.length > 0
-                        ? data.media.thumbnails.map(t => ({ url: t.url, resolution: getResolution(t.url) }))
-                        : data.media.thumbnail
-                            ? [{ url: data.media.thumbnail, resolution: '' }]
-                            : [],
+                    images: images,
                     videos: data.media.videoUrl
-                        ? [{ url: data.media.videoUrl, type: 'video/mp4' }]
+                        ? [{ 
+                            url: data.media.videoUrl, 
+                            type: 'video/mp4',
+                            videoId: Buffer.from(data.media.videoUrl).toString('base64')
+                          }]
                         : [],
                 }],
             },
@@ -184,6 +198,13 @@ function buildVideoResult(raw, shortcode) {
         const dims = res ? res.split('x') : [0, 0];
         return { url: c.url, width: +dims[0], height: +dims[1] };
     });
+
+    const videos = uniqueByUrl(versions).map(v => ({
+        url: v.url, 
+        type: 'video/mp4', 
+        resolution: getResolution(v.url),
+        videoId: Buffer.from(v.url).toString('base64')
+    }));
 
     return {
         status: true,
@@ -210,9 +231,7 @@ function buildVideoResult(raw, shortcode) {
             media: {
                 thumbnail: raw.display_url || raw.display_uri || '',
                 thumbnails,
-                videos: uniqueByUrl(versions).map(v => ({
-                    url: v.url, type: 'video/mp4', resolution: getResolution(v.url),
-                })),
+                videos: videos,
             },
         },
     };
@@ -226,6 +245,36 @@ function buildSlidesResult(raw) {
 
     if (!items.length) {
         const hi = raw.image_versions2?.candidates || [];
+        const images = hi.length
+            ? hi.map(c => ({ 
+                url: c.url, 
+                resolution: getResolution(c.url),
+                imageId: Buffer.from(c.url).toString('base64')
+              }))
+            : raw.display_uri
+                ? [{ 
+                    url: raw.display_uri, 
+                    resolution: '',
+                    imageId: Buffer.from(raw.display_uri).toString('base64')
+                  }]
+                : [];
+
+        const videos = raw.video_versions?.length
+            ? uniqueByUrl(raw.video_versions).map(v => ({ 
+                url: v.url, 
+                type: 'video/mp4', 
+                resolution: getResolution(v.url),
+                videoId: Buffer.from(v.url).toString('base64')
+              }))
+            : raw.video_url
+                ? [{ 
+                    url: raw.video_url, 
+                    type: 'video/mp4', 
+                    resolution: getResolution(raw.video_url),
+                    videoId: Buffer.from(raw.video_url).toString('base64')
+                  }]
+                : [];
+
         return {
             status: true,
             result: {
@@ -237,22 +286,19 @@ function buildSlidesResult(raw) {
                     likeCount: raw.like_count || 0,
                     commentCount: raw.comment_count || 0,
                 },
-                author: { username: raw.user?.username || 'N/A' },
+                author: { 
+                    username: raw.user?.username || 'N/A',
+                    fullName: raw.user?.full_name || '',
+                    profilePic: raw.user?.profile_pic_url || '',
+                    verified: !!raw.user?.is_verified,
+                },
                 media: {
-                    total_slides: 1,
+                    total_slides: images.length,
                     slides: [{
                         slide_id: raw.code || '',
                         index: 1,
-                        images: hi.length
-                            ? hi.map(c => ({ url: c.url, resolution: getResolution(c.url) }))
-                            : raw.display_uri
-                                ? [{ url: raw.display_uri, resolution: '' }]
-                                : [],
-                        videos: raw.video_versions?.length
-                            ? uniqueByUrl(raw.video_versions).map(v => ({ url: v.url, type: 'video/mp4', resolution: getResolution(v.url) }))
-                            : raw.video_url
-                                ? [{ url: raw.video_url, type: 'video/mp4', resolution: getResolution(raw.video_url) }]
-                                : [],
+                        images: images,
+                        videos: videos,
                     }],
                 },
             },
@@ -261,15 +307,32 @@ function buildSlidesResult(raw) {
 
     const slides = items.map((item, i) => {
         const iv2 = item.image_versions2?.candidates || [];
+        const images = iv2.length
+            ? iv2.map(c => ({ 
+                url: c.url, 
+                resolution: getResolution(c.url),
+                imageId: Buffer.from(c.url).toString('base64')
+              }))
+            : item.display_uri
+                ? [{ 
+                    url: item.display_uri, 
+                    resolution: '',
+                    imageId: Buffer.from(item.display_uri).toString('base64')
+                  }]
+                : [];
+
+        const videos = uniqueByUrl(item.video_versions || []).map(v => ({ 
+            url: v.url, 
+            type: 'video/mp4', 
+            resolution: getResolution(v.url),
+            videoId: Buffer.from(v.url).toString('base64')
+        }));
+
         return {
             slide_id: item.code || item.pk || '',
             index: i + 1,
-            images: iv2.length
-                ? iv2.map(c => ({ url: c.url, resolution: getResolution(c.url) }))
-                : item.display_uri
-                    ? [{ url: item.display_uri, resolution: '' }]
-                    : [],
-            videos: uniqueByUrl(item.video_versions || []).map(v => ({ url: v.url, type: 'video/mp4', resolution: getResolution(v.url) })),
+            images: images,
+            videos: videos,
         };
     });
 
@@ -382,7 +445,14 @@ const instagram = {
             const data = extractEmbedData(html);
             if (!data) throw new Error('Data video tidak ditemukan.');
             if (!data.media.videoUrl) throw new Error('Post ini tidak memiliki video (bukan Reels).');
-            data.media.videos = [{ url: data.media.videoUrl, type: 'video/mp4', resolution: getResolution(data.media.videoUrl) }];
+            
+            const videoId = Buffer.from(data.media.videoUrl).toString('base64');
+            data.media.videos = [{ 
+                url: data.media.videoUrl, 
+                type: 'video/mp4', 
+                resolution: getResolution(data.media.videoUrl),
+                videoId: videoId
+            }];
             delete data.media.videoUrl;
             delete data.media.videoResolution;
             return { status: true, result: data };
@@ -493,6 +563,47 @@ async function incrementRequest() {
     }
 }
 
+async function downloadFile(id, filename, res) {
+    try {
+        const url = Buffer.from(id, 'base64').toString('utf-8');
+        
+        const response = await fetch(url, {
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 15; 25028RN03A) AppleWebKit/537.36',
+                'Accept': '*/*',
+                'Accept-Language': 'en-US,en;q=0.9,id;q=0.8',
+                'Referer': 'https://www.instagram.com/',
+                'Origin': 'https://www.instagram.com'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const buffer = await response.arrayBuffer();
+        const contentType = response.headers.get('content-type') || 'application/octet-stream';
+        
+        res.setHeader('Content-Type', contentType);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename || 'instagramdl.web.id'}"`);
+        res.setHeader('Content-Length', buffer.byteLength);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        
+        res.send(Buffer.from(buffer));
+        
+    } catch (error) {
+        try {
+            const url = Buffer.from(id, 'base64').toString('utf-8');
+            return res.redirect(302, url);
+        } catch (fallbackError) {
+            return res.status(500).json({ 
+                status: false, 
+                error: 'Gagal mengunduh file.' 
+            });
+        }
+    }
+}
+
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -502,7 +613,12 @@ export default async function handler(req, res) {
         return res.status(200).end();
     }
 
-    const { url } = req.query;
+    const { url, action, id, filename } = req.query;
+
+    if (action === 'download' && id) {
+        await incrementRequest();
+        return await downloadFile(id, filename, res);
+    }
 
     if (!url) {
         return res.status(400).json({ 
