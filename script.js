@@ -92,7 +92,7 @@ function scrollToResult() {
 
 function showVideoResult(data) {
     const randomId = generateRandomId();
-    const videoUrl = data.media.videos[0].url;
+    const videoId = data.media.videos[0].videoId || btoa(data.media.videos[0].url);
     const videoFilename = `instagramdl.web.id.${randomId}.mp4`;
 
     let html = '<div class="media-preview">';
@@ -111,11 +111,11 @@ function showVideoResult(data) {
     html += '<div class="preview-spinner"></div>';
     html += '<p class="preview-loading-text">Loading preview...</p>';
     html += '</div>';
-    html += `<video src="${escapeHtml(videoUrl)}" muted autoplay playsinline loop preload="auto" controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture></video>`;
+    html += `<video src="/api/instagram?action=download&id=${encodeURIComponent(videoId)}" muted autoplay playsinline loop preload="auto" controlsList="nodownload nofullscreen noremoteplayback" disablePictureInPicture></video>`;
     html += '</div>';
 
     html += '<div class="download-options">';
-    html += `<a href="${escapeHtml(videoUrl)}" class="download-option-btn" download="${videoFilename}">Download Video</a>`;
+    html += `<a href="/api/instagram?action=download&id=${encodeURIComponent(videoId)}&filename=${encodeURIComponent(videoFilename)}" class="download-option-btn">Download Video</a>`;
     html += '</div>';
     html += '</div>';
 
@@ -166,6 +166,7 @@ function showVideoResult(data) {
 function showSingleImageResult(data) {
     const randomId = generateRandomId();
     const imageUrl = data.media.slides[0].images[0].url;
+    const imageId = data.media.slides[0].images[0].imageId || btoa(imageUrl);
 
     let html = '<div class="media-preview">';
     html += '<div class="platform-header"><span>Instagram Photo</span></div>';
@@ -179,11 +180,11 @@ function showSingleImageResult(data) {
     }
 
     html += '<div class="thumbnail-container" style="max-width:400px;">';
-    html += `<img src="${escapeHtml(imageUrl)}" alt="Instagram photo" loading="lazy" referrerpolicy="no-referrer">`;
+    html += `<img src="/api/instagram?action=download&id=${encodeURIComponent(imageId)}" alt="Instagram photo" loading="lazy">`;
     html += '</div>';
 
     html += '<div class="download-options">';
-    html += `<a href="${escapeHtml(imageUrl)}" class="download-option-btn" download="instagramdl.web.id.${randomId}.jpg">Download Photo</a>`;
+    html += `<a href="/api/instagram?action=download&id=${encodeURIComponent(imageId)}&filename=instagramdl.web.id.${randomId}.jpg" class="download-option-btn">Download Photo</a>`;
     html += '</div>';
     html += '</div>';
 
@@ -208,12 +209,15 @@ function showSlideResult(data) {
         html += `<div class="video-desc">${escapeHtml(data.metadata.caption)}</div>`;
     }
 
-    data.media.slides.forEach((slide, index) => {
+    const slides = data.media.slides || [];
+    
+    slides.forEach((slide, index) => {
         if (slide.images && slide.images.length > 0) {
             slide.images.forEach((image, imgIndex) => {
+                const imageId = image.imageId || btoa(image.url);
                 html += '<div class="slide-image-container">';
-                html += `<img src="${escapeHtml(image.url)}" alt="Slide ${index + 1} - Image ${imgIndex + 1}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';">`;
-                html += `<button onclick="downloadImageDirect('${escapeHtml(image.url)}', 'instagramdl.web.id.slide-${index + 1}-${imgIndex + 1}.jpg')" class="download-link">Download Image ${index + 1}-${imgIndex + 1}</button>`;
+                html += `<img src="/api/instagram?action=download&id=${encodeURIComponent(imageId)}" alt="Slide ${index + 1} - Image ${imgIndex + 1}" loading="lazy">`;
+                html += `<a href="/api/instagram?action=download&id=${encodeURIComponent(imageId)}&filename=instagramdl.web.id.slide-${index + 1}-${imgIndex + 1}.jpg" class="download-link">Download Image ${index + 1}-${imgIndex + 1}</a>`;
                 html += '</div>';
             });
         }
@@ -226,52 +230,6 @@ function showSlideResult(data) {
 
     resetButton();
     scrollToResult();
-}
-
-function downloadImageDirect(imageUrl, filename) {
-    const button = window.event && window.event.target;
-    const originalText = button ? button.innerHTML : 'Download';
-
-    if (button) {
-        button.innerHTML = '<span class="spinner"></span> Downloading...';
-        button.disabled = true;
-    }
-
-    fetch(imageUrl, {
-        headers: {
-            'Referer': 'https://www.instagram.com/'
-        }
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        return response.blob();
-    })
-    .then(blob => {
-        const blobUrl = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(blobUrl);
-
-        if (button) {
-            button.innerHTML = originalText;
-            button.disabled = false;
-        }
-    })
-    .catch(error => {
-        console.error('Download error:', error);
-        window.open(imageUrl, '_blank');
-
-        if (button) {
-            button.innerHTML = 'Download Image (Opened in new tab)';
-            button.disabled = false;
-        }
-    });
 }
 
 function showError(message) {
