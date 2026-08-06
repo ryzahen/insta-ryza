@@ -333,7 +333,7 @@ button:disabled {
 }
 
 .slide-image-container:last-of-type {
-    border-bottom: 1px solid #d0d7de;
+    border-bottom: none;
 }
 
 .slide-image-container img {
