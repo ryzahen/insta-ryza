@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "buildCommand": "echo 'No build needed'",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/api/instagram/(.*)", "destination": "/api/instagram.js" },
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/kebijakan-layanan", "destination": "/kebijakan-layanan.html" },
+    { "source": "/kebijakan-privasi", "destination": "/kebijakan-privasi.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "redirects": [
+    { "source": "/api/instagram.js", "destination": "/", "permanent": true },
+    { "source": "/api/(.*\\.js)", "destination": "/", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type" }
+      ]
+    }
+  ]
+}

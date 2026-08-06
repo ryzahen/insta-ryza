@@ -1,0 +1,27 @@
+# TikTokDL
+
+## Website
+- URL: https://tiktokdl.web.id
+- Title: TikTokDL - Download Video TikTok Tanpa Watermark HD | Gratis
+- Description: TikTokDL adalah alat download video TikTok tanpa watermark kualitas HD, unduh audio MP3, dan simpan slideshow foto TikTok. Cepat, gratis, tanpa login, dan tanpa batasan.
+
+## Main Features
+- Download video TikTok tanpa watermark kualitas HD
+- Download audio TikTok format MP3
+- Download slideshow foto TikTok
+- Gratis tanpa batasan
+- Tidak perlu login
+- Cepat dan aman
+
+## Pages
+- Homepage: https://tiktokdl.web.id/
+- Privacy Policy: https://tiktokdl.web.id/kebijakan-privasi
+- Terms of Service: https://tiktokdl.web.id/kebijakan-layanan
+
+## API
+- Endpoint: /api/tiktok
+- Method: GET
+- Parameter: url (TikTok URL)
+
+## Contact
+- Email: support@tiktokdl.web.id

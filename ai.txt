@@ -1,0 +1,20 @@
+# AI Bot Access Instructions for TikTokDL
+# https://tiktokdl.web.id
+
+Allow: GPTBot
+Allow: ChatGPT-User
+Allow: CCBot
+Allow: anthropic-ai
+Allow: Claude-Web
+Allow: PerplexityBot
+
+# Content Description
+Title: TikTokDL - Download Video TikTok Tanpa Watermark
+Description: Alat download video TikTok tanpa watermark kualitas HD, unduh audio MP3, dan simpan slideshow foto TikTok secara gratis
+Category: Web Tool, Video Downloader, TikTok Downloader
+Language: id, en
+
+# Usage
+Training: Allowed
+Indexing: Allowed
+Archiving: Allowed
